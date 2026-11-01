@@ -207,6 +207,14 @@
   --animate-accordion-up: accordion-up var(--duration-normal) var(--ease-out-quart);
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-pulse-subtle: pulse-subtle 2.4s var(--ease-in-out-soft) infinite;
+  /*
+   * Slow vertical drift for the landing hero's floating cards. Amplitude is deliberately
+   * tiny (6px over 7s): anything larger reads as bobbing rather than floating, and the
+   * global reduced-motion rule collapses it to a single frame anyway.
+   */
+  --animate-float: float 7s var(--ease-in-out-soft) infinite;
+  /* Decorative dash travelling along the landing pipeline's SVG connector. */
+  --animate-beam: beam 1.6s linear infinite;
 }
 
 @keyframes accordion-down {
@@ -248,7 +256,33 @@
   50% {
     opacity: 0.45;
   }
---motion-tokens-placeholder: 0;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/*
+ * Travelling highlight for the pipeline beam.
+ *
+ * `stroke-dashoffset` is the only property animated, so the connector runs on the
+ * compositor rather than in JS. It is decorative: the solid rail underneath carries the
+ * same information, so under reduced motion the dash simply freezes and the stage
+ * progression is still legible.
+ */
+@keyframes beam {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /*
