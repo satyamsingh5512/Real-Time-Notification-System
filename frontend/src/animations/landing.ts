@@ -4,17 +4,18 @@ import { gsap } from './motion';
 
 /**
  * Landing-page entrance timeline (spec §35):
- *   shader fade → eyebrow → headline lines → description → CTAs → trust row → preview
+ *   eyebrow → headline lines → description → CTAs → counters → workbench
  *
  * Total runtime stays under ~1.1s and nothing is interactive-blocking: only opacity and
- * transform animate, and the shader fades in behind rather than gating the text.
+ * transform animate. The shader fades in on its own (it reveals once the first frame is
+ * actually painted, so there is no flat-colour flash), which is why there is no shader
+ * step here — a selector that matches nothing makes GSAP log a warning on every mount.
  * Under reduced motion every element is set to its final state immediately.
  */
 export function playLandingIntro(root: HTMLElement) {
   if (!motionEnabled()) {
     gsap.set(
       [
-        '[data-intro="shader"]',
         '[data-intro="eyebrow"]',
         '[data-intro="headline"]',
         '[data-intro="line"]',
@@ -32,12 +33,6 @@ export function playLandingIntro(root: HTMLElement) {
   const headlineLines = root.querySelectorAll('[data-intro="line"]');
 
   timeline
-    .fromTo(
-      '[data-intro="shader"]',
-      { opacity: 0 },
-      { opacity: 1, duration: MOTION.slow, ease: 'power1.out' },
-      0,
-    )
     .fromTo(
       '[data-intro="eyebrow"]',
       { opacity: 0, y: MOTION.rise },
@@ -103,25 +98,46 @@ export function useLandingIntro<T extends HTMLElement>(options: UseLandingIntroO
 
       if (!enableScrollReveals || !motionEnabled()) return;
 
-      // Lazy-import ScrollTrigger so it never lands in the initial bundle.
-      void import('gsap/ScrollTrigger').then(({ ScrollTrigger }) => {
-        gsap.registerPlugin(ScrollTrigger);
-        ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
-        gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((section) => {
-          gsap.from(section, {
-            opacity: 0,
-            y: MOTION.fadeRise,
-            duration: MOTION.normal,
-            ease: EASE_OUT_QUART,
-            scrollTrigger: { trigger: section, start: 'top 85%', once: true },
+// Lazy-import ScrollTrigger so it never lands in the initial bundle.
+        void import('gsap/ScrollTrigger').then(({ ScrollTrigger }) => {
+          gsap.registerPlugin(ScrollTrigger);
+          ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+
+          /*
+           * `immediateRender: false` is load-bearing.
+           *
+           * `gsap.from()` writes its start values immediately, which parks every section
+           * at `opacity: 0` *before* the trigger fires. If the dynamic import above fails,
+           * or the user deep-links to an anchor below the fold, or the page is captured
+           * for print/full-page screenshots, the "from" state is still applied and the
+           * content is invisible — an animation gating content, which spec §5.2 forbids.
+           *
+           * `fromTo` + `immediateRender: false` only applies the start values at the
+           * moment the tween actually begins, so anything not yet scrolled into view stays
+           * fully visible.
+           */
+          gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((section) => {
+            gsap.fromTo(
+              section,
+              { opacity: 0, y: MOTION.fadeRise },
+              {
+                opacity: 1,
+                y: 0,
+                duration: MOTION.normal,
+                ease: EASE_OUT_QUART,
+                immediateRender: false,
+                scrollTrigger: { trigger: section, start: 'top 88%', once: true },
+              },
+            );
+          });
+
+          gsap.utils.toArray<HTMLElement>('[data-reveal-group]').forEach((group) => {
+            revealStagger(group.children, {
+              immediateRender: false,
+              scrollTrigger: { trigger: group, start: 'top 88%', once: true },
+            });
           });
         });
-        gsap.utils.toArray<HTMLElement>('[data-reveal-group]').forEach((group) => {
-          revealStagger(group.children, {
-            scrollTrigger: { trigger: group, start: 'top 85%', once: true },
-          });
-        });
-      });
     }, root);
 
     return () => {
