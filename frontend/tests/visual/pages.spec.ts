@@ -22,14 +22,33 @@ async function signIn(page: Page) {
   await seedApp(page, AUTH);
 }
 
-test.describe('public pages', () => {
+/*
+ * The landing page is the only surface in the app that stacks a WebGL canvas, several
+ * `backdrop-blur` layers and a full-page capture in one assertion. That combination
+ * regularly needs more than Playwright's 5s default, so the timeout is explicit here
+ * rather than left to flake.
+ */
+const LANDING_CAPTURE_TIMEOUT = 60_000;
+
+/*
+ * Writing a *missing* baseline is slower than comparing against one — Playwright has to
+ * retry the capture until two consecutive frames match. At the taller viewports a
+ * full-page shot of the shader plus its blur layers needs more than the 30s default
+ * test timeout, so the landing tests get their own budget.
+ */
+test.describe('landing', () => {
+  test.describe.configure({ timeout: 120_000 });
+
   test('landing — light', async ({ page }) => {
     await setTheme(page, 'light');
     await page.goto('/welcome');
     await settle(page);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await freezeHeroCanvas(page);
-    await expect(page).toHaveScreenshot('landing-light.png', { fullPage: true });
+    await expect(page).toHaveScreenshot('landing-light.png', {
+      fullPage: true,
+      timeout: LANDING_CAPTURE_TIMEOUT,
+    });
   });
 
   test('landing — dark', async ({ page }) => {
@@ -37,16 +56,24 @@ test.describe('public pages', () => {
     await page.goto('/welcome');
     await settle(page);
     await freezeHeroCanvas(page);
-    await expect(page).toHaveScreenshot('landing-dark.png', { fullPage: true });
+    await expect(page).toHaveScreenshot('landing-dark.png', {
+      fullPage: true,
+      timeout: LANDING_CAPTURE_TIMEOUT,
+    });
   });
 
   test('landing — hero viewport only', async ({ page }) => {
     await setTheme(page, 'light');
     await page.goto('/welcome');
     await settle(page);
-    await expect(page).toHaveScreenshot('landing-hero.png', { fullPage: false });
+    await expect(page).toHaveScreenshot('landing-hero.png', {
+      fullPage: false,
+      timeout: LANDING_CAPTURE_TIMEOUT,
+    });
   });
+});
 
+test.describe('public pages', () => {
   test('login', async ({ page }) => {
     await setTheme(page, 'light');
     await page.goto('/login');
