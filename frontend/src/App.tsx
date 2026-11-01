@@ -25,7 +25,14 @@ const AdminDashboard = lazy(() =>
   import('@/pages/AdminDashboard').then((module) => ({ default: module.AdminDashboard })),
 );
 
-/** Blocks rendering until the stored session has been validated against the API. */
+/**
+ * Blocks rendering until the stored session has been validated against the API.
+ *
+ * Anonymous visitors are sent to the marketing page, not straight to `/login`. Previously
+ * this redirected to `/login`, which meant the landing page was only reachable by typing
+ * `/welcome` by hand — `/` fell through this guard before the sibling catch-all redirect
+ * could fire, so the marketing homepage was effectively hidden.
+ */
 function RequireAuth() {
   const { user, checking } = useAuth();
   if (checking) {
@@ -35,7 +42,7 @@ function RequireAuth() {
       </div>
     );
   }
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/welcome" replace />;
   return <Outlet />;
 }
 
@@ -79,12 +86,6 @@ function AuthenticatedRoutes() {
   );
 }
 
-function RootRedirect() {
-  const { user, checking } = useAuth();
-  if (checking) return <PageSkeleton />;
-  return user ? <Navigate to="/dashboard" replace /> : <Navigate to="/welcome" replace />;
-}
-
 function AppRoutes() {
   const { user } = useAuth();
 
@@ -93,11 +94,11 @@ function AppRoutes() {
       <Route path="/welcome" element={<Landing />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/register" element={user ? <Navigate to="/dashboard" replace /> : <Register />} />
+      {/* Catch-all. `RequireAuth` is the only `*` route, so it owns every in-app URL —
+          including `/` — and forwards anonymous visitors to the landing page itself. */}
       <Route element={<RequireAuth />}>
         <Route path="*" element={<AuthenticatedRoutes />} />
       </Route>
-      {/* Legacy deep links kept working so old bookmarks don't 404. */}
-      <Route path="*" element={<RootRedirect />} />
     </Routes>
   );
 }
