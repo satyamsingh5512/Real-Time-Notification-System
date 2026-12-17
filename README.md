@@ -2,11 +2,11 @@
 
 A production-grade, multi-channel notification platform designed to deliver messages across Email, SMS, Push, WebSocket, and In-App channels. 
 
-### Overview video
+### Overview
 
-[![Notify overview video: landing page, admin broadcast, live inbox and delivery preferences](docs/media/notify-overview.jpg)](docs/media/notify-overview.mp4)
+![Notify overview: landing page, admin broadcast, live inbox and delivery preferences](docs/media/notify-overview.gif)
 
-A 21-second walkthrough recorded from the real app at 1920×1080 (click the image to play):
+A 21-second walkthrough recorded from the real app. The animation above has no sound; the full-quality 1920×1080 video with sound is [`docs/media/notify-overview.mp4`](docs/media/notify-overview.mp4).
 
 - **Landing page:** the event inspector and the routing table that maps each event type to its channels.
 - **Admin broadcast:** an admin sends an announcement to every user from the admin console.
